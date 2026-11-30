@@ -4,10 +4,6 @@
 
 A local-first, multi-agent application that investigates CSV datasets, proposes transparent corrections, learns from reviewer decisions, and produces verified cleaned copies with an audit trail. Gemma provides reasoning; Python enforces evidence, authorization and data integrity.
 
-<p align="center">
-  <img src="assets/readme-dashboard.png" alt="Healthcare Data Quality AI Streamlit dashboard showing CSV upload, saved files, skills and memory, and live status cards for Agents A, B and C" width="100%">
-</p>
-
 <p align="center"><strong>Python · Streamlit · Gemma 4 12B · vLLM · Human-in-the-loop</strong></p>
 
 [Workflow](#workflow) · [Agent architecture](#agent-architecture) · [Quick start](#quick-start) · [Safety and limitations](#safety-and-limitations)
