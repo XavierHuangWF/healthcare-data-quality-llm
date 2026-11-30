@@ -8,7 +8,7 @@
 
 > **Deployment update — 25 November 2026.** The current development topology is split across two computers on the same trusted home LAN. Use the Alienware for Gemma inference and the ASUS for the Streamlit application. The local-only workflow remains an alternative. The earlier operating contract and archived experiments are retained below; they do not override this deployment guide. Local endpoint checks succeeded on the Alienware; the ASUS-to-Alienware connection and complete remote UI workflow must still be verified from the ASUS. No new application tests or RTX 5080 benchmarks were run for this documentation update.
 
-**Jump to:** [Daily startup](#daily-startup--alienware-gemma--asus-ui) · [One-time networking](#one-time-network-setup-and-recovery) · [Single-computer fallback](#single-computer-fallback--asus-local-gemma) · [Tests](#current-regression-commands) · [Commit and push](#62-commit-on-backend-in-pycharm-then-push) · [Historical commands](#archived-terminal-workflows--november-713-2026) · [Architecture](#1-architecture-evidence--memory--model-assessment--authorization--verification).
+**Jump to:** [Daily startup](#daily-startup--alienware-gemma--asus-ui) · [MacBook USB setup](#macbook-setup--usb-copy-no-github-required) · [One-time networking](#one-time-network-setup-and-recovery) · [Single-computer fallback](#single-computer-fallback--asus-local-gemma) · [Tests](#current-regression-commands) · [Commit and push](#62-commit-on-backend-in-pycharm-then-push) · [Historical commands](#archived-terminal-workflows--november-713-2026) · [Architecture](#1-architecture-evidence--memory--model-assessment--authorization--verification).
 
 ### Daily startup — Alienware Gemma + ASUS UI
 
@@ -93,6 +93,94 @@ PYTHONPATH=src:scripts streamlit run app.py \
 ```
 
 Open <http://127.0.0.1:8501> on the ASUS. Do not start the ASUS Gemma server for this two-computer workflow. To stop the UI, press `Ctrl+C` in Terminal B; to stop Gemma, press `Ctrl+C` in Terminal A on the Alienware. Save or export current review work before shutting down.
+
+### MacBook setup — USB copy, no GitHub required
+
+> **30 November 2026 — native macOS client.** The MacBook runs the copied Streamlit application and sends inference requests to the Alienware RTX 5080 (`192.168.5.81:8000`). No Git clone, GitHub login, local model download, CUDA, or vLLM installation is required on the MacBook. This section is the MacBook-specific startup guide; the existing Alienware/ASUS instructions remain unchanged.
+
+**1. Copy the project from the USB drive.** Using Finder, copy the entire `healthcare-data-quality-llm` folder to your MacBook's home folder (not just `app.py`). Keep the following structure, including the authorized contents of each folder:
+
+```text
+~/healthcare-data-quality-llm/
+├── assets/
+├── data/
+├── docs/
+├── memory/
+├── scripts/
+├── skills/
+├── src/
+├── tests/
+├── tools/
+├── .gitignore
+├── app.py
+├── pytest.ini
+├── README.md
+└── requirements.txt
+```
+
+Review `data/`, `memory/`, `skills/` and any logs before transferring them; copy only information authorized for this device. Do not copy an existing Windows/WSL virtual environment or credentials. Git metadata is not needed.
+
+**2. One-time Python environment setup — MacBook Terminal.**
+
+```bash
+cd ~/healthcare-data-quality-llm
+python3.12 --version
+```
+
+If Python 3.12 is missing, install it using Homebrew (`brew install python@3.12`) if Homebrew is already available, or use the macOS Python 3.12 installer from python.org. Then reopen Terminal and repeat the version check. If you copied the project elsewhere, use that folder instead.
+
+Create a fresh native macOS virtual environment. If `.venv-mac` already exists, the first command preserves it as a backup rather than reusing a broken environment.
+
+```bash
+if [ -d .venv-mac ]; then mv .venv-mac ".venv-mac-backup-$(date +%Y%m%d-%H%M%S)"; fi
+python3.12 -m venv .venv-mac
+source .venv-mac/bin/activate
+python -m pip install --upgrade pip
+python -m pip install streamlit pandas numpy jsonschema openpyxl requests scipy scikit-learn
+python -m pip check
+```
+
+Install the client-side packages only. Do not blindly install the GPU-server requirements from `requirements.txt` on macOS. Internet access may be required for the initial Python/package installation. This client package list is a starting point, not a tested lockfile for the exact copied snapshot; if an import is missing, install the corresponding macOS-compatible client dependency in `.venv-mac`.
+
+**3. Verify the Alienware API.** Start Gemma on the Alienware using Terminal A above. On the MacBook:
+
+```bash
+ipconfig getifaddr en0
+curl -fsS --connect-timeout 5 --max-time 10 http://192.168.5.81:8000/v1/models
+```
+
+The response must advertise `gemma4-12b`. The MacBook's latest reported Wi-Fi IPv4 address is `192.168.4.24` (previously `.23`); ensure eero's reservation and the Alienware's MacBook-specific inbound TCP 8000 firewall rule match its actual address. Do not open port 8000 to the entire LAN or internet. If this test times out, fix the network connection before launching the application.
+
+Check the copied project's endpoint configuration:
+
+```bash
+grep -nE '^MODEL_URL|^HEALTH_URL|^MODEL_NAME' src/healthcare_data_quality/services/llm_client.py
+```
+
+The expected constants are:
+
+```python
+MODEL_URL = "http://192.168.5.81:8000/v1/chat/completions"
+HEALTH_URL = "http://192.168.5.81:8000/health"
+MODEL_NAME = "gemma4-12b"
+```
+
+Edit only mismatching constants if necessary. The current private development API does not require an API key.
+
+**4. Start the application — repeat these commands each day.**
+
+```bash
+cd ~/healthcare-data-quality-llm
+source .venv-mac/bin/activate
+export HDQ_LLM_MAX_ACTIVE=3
+PYTHONPATH=src:scripts python -m streamlit run app.py \
+  --server.address 127.0.0.1 --server.port 8501 \
+  --browser.gatherUsageStats false
+```
+
+Open <http://127.0.0.1:8501> on the MacBook. Keep this Terminal and the Alienware Gemma server running. Press `Ctrl+C` in the MacBook Terminal to stop the UI.
+
+**Compatibility and safety:** Native macOS is not a full Linux sandbox environment. Bubblewrap-dependent exploratory execution and Linux-specific verification may be unavailable; do not bypass the application's isolation or authorization checks. The client environment and end-to-end workflow must be tested on the transferred snapshot with synthetic data. The current LAN API uses unencrypted HTTP without authentication; do not send identifiable or sensitive patient data through this development configuration.
 
 ### One-time network setup and recovery
 
